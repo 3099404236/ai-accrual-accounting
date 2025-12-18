@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI智能记账 - 权责发生制</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+        }
+
+        .result-box.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+        }
+
+        .result-box.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-card.green {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .stat-card.orange {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-card.blue {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .stat-card .unit {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+        }
+
+        .tag-income {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .tag-expense {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .tag-capital {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .compare-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .compare-card {
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .compare-card.cash {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+
+        .compare-card.accrual {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+
+        .compare-card h4 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .compare-card .amount {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .compare-card .desc {
+            color: #666;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .ai-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .month-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .month-selector select {
+            padding: 8px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .insight-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .insight-box h4 {
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .compare-section {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI智能记账</h1>
+            <p>权责发生制 - 看清你的真实生活成本</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('record')">记账</button>
+            <button class="tab-btn" onclick="showTab('report')">月度报表</button>
+            <button class="tab-btn" onclick="showTab('compare')">两种记账对比</button>
+            <button class="tab-btn" onclick="showTab('assets')">我的资产</button>
+            <button class="tab-btn" onclick="showTab('transactions')">交易记录</button>
+        </div>
+
+        <!-- 记账页面 -->
+        <div id="tab-record" class="tab-content">
+            <div class="card">
+                <h2>记录支出 <span class="ai-badge">AI智能识别</span></h2>
+                <p style="color: #666; margin-bottom: 20px;">输入支出描述，AI会自动判断是消费性还是资本性支出，并估算使用年限</p>
+
+                <div class="form-group">
+                    <label>支出描述</label>
+                    <input type="text" id="expense-desc" placeholder="例如：买了一口炒锅、今天午饭吃了麻辣烫">
+                </div>
+
+                <div class="form-group">
+                    <label>金额（元）</label>
+                    <input type="number" id="expense-amount" placeholder="300" step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="expense-date">
+                </div>
+
+                <button class="btn btn-primary" onclick="recordExpense()">AI智能记账</button>
+
+                <div id="expense-result" class="result-box"></div>
+            </div>
+
+            <div class="card">
+                <h2>记录收入</h2>
+
+                <div class="form-group">
+                    <label>收入描述</label>
+                    <input type="text" id="income-desc" placeholder="例如：12月工资">
+                </div>
+
+                <div class="form-group">
+                    <label>金额（元）</label>
+                    <input type="number" id="income-amount" placeholder="15000" step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="income-date">
+                </div>
+
+                <button class="btn btn-primary" onclick="recordIncome()">记录收入</button>
+
+                <div id="income-result" class="result-box"></div>
+            </div>
+        </div>
+
+        <!-- 月度报表 -->
+        <div id="tab-report" class="tab-content hidden">
+            <div class="card">
+                <h2>月度财务报表</h2>
+
+                <div class="month-selector">
+                    <select id="report-year"></select>
+                    <select id="report-month"></select>
+                    <button class="btn btn-primary" onclick="loadReport()">查看报表</button>
+                </div>
+
+                <div id="report-content">
+                    <div class="loading">选择月份后查看报表</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 对比页面 -->
+        <div id="tab-compare" class="tab-content hidden">
+            <div class="card">
+                <h2>收付实现制 vs 权责发生制</h2>
+                <p style="color: #666; margin-bottom: 20px;">看看两种记账方式的区别</p>
+
+                <div class="month-selector">
+                    <select id="compare-year"></select>
+                    <select id="compare-month"></select>
+                    <button class="btn btn-primary" onclick="loadCompare()">对比分析</button>
+                </div>
+
+                <div id="compare-content">
+                    <div class="loading">选择月份后查看对比</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 资产页面 -->
+        <div id="tab-assets" class="tab-content hidden">
+            <div class="card">
+                <h2>我的资产</h2>
+                <p style="color: #666; margin-bottom: 20px;">你的"家当"值多少钱？</p>
+
+                <div id="assets-summary" class="stats-grid"></div>
+
+                <table id="assets-table">
+                    <thead>
+                        <tr>
+                            <th>资产名称</th>
+                            <th>原值</th>
+                            <th>当前价值</th>
+                            <th>月折旧</th>
+                            <th>剩余月数</th>
+                            <th>购买日期</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assets-tbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 交易记录 -->
+        <div id="tab-transactions" class="tab-content hidden">
+            <div class="card">
+                <h2>交易记录</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>描述</th>
+                            <th>类型</th>
+                            <th>分类</th>
+                            <th>金额</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactions-tbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化日期选择器
+        document.getElementById('expense-date').valueAsDate = new Date();
+        document.getElementById('income-date').valueAsDate = new Date();
+
+        // 初始化年月选择器
+        function initYearMonth() {
+            const currentYear = new Date().getFullYear();
+            const currentMonth = new Date().getMonth() + 1;
+
+            ['report', 'compare'].forEach(prefix => {
+                const yearSelect = document.getElementById(`${prefix}-year`);
+                const monthSelect = document.getElementById(`${prefix}-month`);
+
+                yearSelect.innerHTML = '';
+                for (let y = currentYear; y >= currentYear - 2; y--) {
+                    yearSelect.innerHTML += `<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y}年</option>`;
+                }
+
+                monthSelect.innerHTML = '';
+                for (let m = 1; m <= 12; m++) {
+                    monthSelect.innerHTML += `<option value="${m}" ${m === currentMonth ? 'selected' : ''}>${m}月</option>`;
+                }
+            });
+        }
+
+        initYearMonth();
+
+        // 切换标签页
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            event.target.classList.add('active');
+
+            // 加载对应数据
+            if (tabName === 'assets') loadAssets();
+            if (tabName === 'transactions') loadTransactions();
+            if (tabName === 'report') loadReport();
+            if (tabName === 'compare') loadCompare();
+        }
+
+        // 记录支出
+        async function recordExpense() {
+            const desc = document.getElementById('expense-desc').value;
+            const amount = document.getElementById('expense-amount').value;
+            const date = document.getElementById('expense-date').value;
+
+            if (!desc || !amount) {
+                showResult('expense-result', '请填写完整信息', false);
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/expense', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ description: desc, amount: parseFloat(amount), date: date })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    let msg = data.data.message;
+                    if (data.data.analysis) {
+                        msg += `<br><br><strong>AI分析结果：</strong><br>`;
+                        msg += `类型：${data.data.analysis.is_capital ? '资本性支出' : '消费性支出'}<br>`;
+                        msg += `分类：${data.data.analysis.category}<br>`;
+                        if (data.data.analysis.is_capital) {
+                            msg += `使用年限：${data.data.analysis.useful_life_years}年<br>`;
+                            msg += `月均成本：${data.data.impact.monthly_cost}元<br>`;
+                        }
+                        msg += `判断理由：${data.data.analysis.reasoning}`;
+                    }
+                    showResult('expense-result', msg, true);
+
+                    // 清空表单
+                    document.getElementById('expense-desc').value = '';
+                    document.getElementById('expense-amount').value = '';
+                } else {
+                    showResult('expense-result', data.error, false);
+                }
+            } catch (e) {
+                showResult('expense-result', '网络错误：' + e.message, false);
+            }
+        }
+
+        // 记录收入
+        async function recordIncome() {
+            const desc = document.getElementById('income-desc').value;
+            const amount = document.getElementById('income-amount').value;
+            const date = document.getElementById('income-date').value;
+
+            if (!desc || !amount) {
+                showResult('income-result', '请填写完整信息', false);
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/income', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ description: desc, amount: parseFloat(amount), date: date })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    showResult('income-result', data.data.message, true);
+                    document.getElementById('income-desc').value = '';
+                    document.getElementById('income-amount').value = '';
+                } else {
+                    showResult('income-result', data.error, false);
+                }
+            } catch (e) {
+                showResult('income-result', '网络错误：' + e.message, false);
+            }
+        }
+
+        // 显示结果
+        function showResult(elementId, message, success) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = message;
+            el.className = `result-box show ${success ? 'success' : 'error'}`;
+        }
+
+        // 加载报表
+        async function loadReport() {
+            const year = document.getElementById('report-year').value;
+            const month = document.getElementById('report-month').value;
+
+            document.getElementById('report-content').innerHTML = '<div class="loading">加载中...</div>';
+
+            try {
+                const [cashRes, accrualRes] = await Promise.all([
+                    fetch(`/api/report/cash-flow?year=${year}&month=${month}`),
+                    fetch(`/api/report/accrual?year=${year}&month=${month}`)
+                ]);
+
+                const cashData = await cashRes.json();
+                const accrualData = await accrualRes.json();
+
+                if (cashData.success && accrualData.success) {
+                    const cash = cashData.data.summary;
+                    const accrual = accrualData.data.summary;
+
+                    document.getElementById('report-content').innerHTML = `
+                        <div class="stats-grid">
+                            <div class="stat-card green">
+                                <h3>收入</h3>
+                                <div class="value">${cash.total_income.toLocaleString()}</div>
+                                <div class="unit">元</div>
+                            </div>
+                            <div class="stat-card orange">
+                                <h3>现金支出</h3>
+                                <div class="value">${cash.total_outflow.toLocaleString()}</div>
+                                <div class="unit">元</div>
+                            </div>
+                            <div class="stat-card blue">
+                                <h3>真实生活成本</h3>
+                                <div class="value">${accrual.true_living_cost.toLocaleString()}</div>
+                                <div class="unit">元</div>
+                            </div>
+                            <div class="stat-card">
+                                <h3>日均成本</h3>
+                                <div class="value">${accrual.daily_cost.toFixed(2)}</div>
+                                <div class="unit">元/天</div>
+                            </div>
+                        </div>
+
+                        <h3 style="margin-top:30px; margin-bottom:15px;">支出明细</h3>
+                        <table>
+                            <tr><td>日常消费</td><td style="text-align:right">${cash.total_expense.toLocaleString()} 元</td></tr>
+                            <tr><td>大件购买</td><td style="text-align:right">${cash.total_capital.toLocaleString()} 元</td></tr>
+                            <tr><td>本月折旧分摊</td><td style="text-align:right">${accrual.total_depreciation.toLocaleString()} 元</td></tr>
+                        </table>
+
+                        <div class="insight-box">
+                            <h4>本月财务洞察</h4>
+                            <p>实际花出去 ${cash.total_outflow.toLocaleString()} 元，但"真实生活成本"只有 ${accrual.true_living_cost.toLocaleString()} 元。
+                            ${cash.total_capital > 0 ? '这是因为本月购买了大件物品，这些成本会在未来几年慢慢体现。' : ''}
+                            维持当前生活水平，每天大约需要 ${accrual.daily_cost.toFixed(2)} 元。</p>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                document.getElementById('report-content').innerHTML = '<div class="loading">加载失败</div>';
+            }
+        }
+
+        // 加载对比
+        async function loadCompare() {
+            const year = document.getElementById('compare-year').value;
+            const month = document.getElementById('compare-month').value;
+
+            document.getElementById('compare-content').innerHTML = '<div class="loading">加载中...</div>';
+
+            try {
+                const res = await fetch(`/api/report/compare?year=${year}&month=${month}`);
+                const data = await res.json();
+
+                if (data.success) {
+                    const d = data.data;
+                    document.getElementById('compare-content').innerHTML = `
+                        <div class="compare-section">
+                            <div class="compare-card cash">
+                                <h4>收付实现制</h4>
+                                <div class="amount">${d.cash_flow.total_outflow.toLocaleString()}</div>
+                                <div class="desc">元 - 实际花出去的钱</div>
+                            </div>
+                            <div class="compare-card accrual">
+                                <h4>权责发生制</h4>
+                                <div class="amount">${d.accrual.true_living_cost.toLocaleString()}</div>
+                                <div class="desc">元 - 真实生活成本</div>
+                            </div>
+                        </div>
+
+                        <div class="insight-box">
+                            <h4>差异分析</h4>
+                            <p>${d.difference.explanation}</p>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                document.getElementById('compare-content').innerHTML = '<div class="loading">加载失败</div>';
+            }
+        }
+
+        // 加载资产
+        async function loadAssets() {
+            try {
+                const [assetsRes, balanceRes] = await Promise.all([
+                    fetch('/api/assets'),
+                    fetch('/api/report/balance')
+                ]);
+
+                const assetsData = await assetsRes.json();
+                const balanceData = await balanceRes.json();
+
+                if (balanceData.success) {
+                    const s = balanceData.data.summary;
+                    document.getElementById('assets-summary').innerHTML = `
+                        <div class="stat-card">
+                            <h3>资产数量</h3>
+                            <div class="value">${s.asset_count}</div>
+                            <div class="unit">项</div>
+                        </div>
+                        <div class="stat-card green">
+                            <h3>原始总值</h3>
+                            <div class="value">${s.total_original_cost.toLocaleString()}</div>
+                            <div class="unit">元</div>
+                        </div>
+                        <div class="stat-card blue">
+                            <h3>当前价值</h3>
+                            <div class="value">${s.total_current_value.toLocaleString()}</div>
+                            <div class="unit">元</div>
+                        </div>
+                        <div class="stat-card orange">
+                            <h3>累计折旧</h3>
+                            <div class="value">${s.total_accumulated_depreciation.toLocaleString()}</div>
+                            <div class="unit">元</div>
+                        </div>
+                    `;
+                }
+
+                if (assetsData.success) {
+                    const tbody = document.getElementById('assets-tbody');
+                    tbody.innerHTML = assetsData.data.map(a => `
+                        <tr>
+                            <td>${a.name}</td>
+                            <td>${a.original_cost.toLocaleString()} 元</td>
+                            <td>${a.current_value.toLocaleString()} 元</td>
+                            <td>${a.monthly_depreciation.toFixed(2)} 元</td>
+                            <td>${a.remaining_months} 个月</td>
+                            <td>${a.purchase_date}</td>
+                        </tr>
+                    `).join('');
+
+                    if (assetsData.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999;">暂无资产记录</td></tr>';
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // 加载交易记录
+        async function loadTransactions() {
+            try {
+                const res = await fetch('/api/transactions');
+                const data = await res.json();
+
+                if (data.success) {
+                    const tbody = document.getElementById('transactions-tbody');
+                    const typeMap = {
+                        'income': { label: '收入', class: 'tag-income' },
+                        'expense': { label: '消费', class: 'tag-expense' },
+                        'capital': { label: '资本', class: 'tag-capital' }
+                    };
+
+                    tbody.innerHTML = data.data.map(t => {
+                        const type = typeMap[t.transaction_type] || { label: t.transaction_type, class: '' };
+                        const sign = t.transaction_type === 'income' ? '+' : '-';
+                        return `
+                            <tr>
+                                <td>${t.transaction_date}</td>
+                                <td>${t.description}</td>
+                                <td><span class="tag ${type.class}">${type.label}</span></td>
+                                <td>${t.category}</td>
+                                <td style="color: ${t.transaction_type === 'income' ? '#28a745' : '#dc3545'}">${sign}${t.amount.toLocaleString()} 元</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    if (data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999;">暂无交易记录</td></tr>';
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>
