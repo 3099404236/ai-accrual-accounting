@@ -250,6 +250,84 @@ def dispose_asset(asset_id: int):
         ''', (asset_id,))
 
 
+def delete_transaction(transaction_id: int) -> bool:
+    """删除交易记录"""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        # 先获取交易信息，检查是否有关联资产
+        cursor.execute("SELECT asset_id FROM transactions WHERE id = ?", (transaction_id,))
+        row = cursor.fetchone()
+        if not row:
+            return False
+
+        asset_id = row['asset_id']
+
+        # 删除交易记录
+        cursor.execute("DELETE FROM transactions WHERE id = ?", (transaction_id,))
+
+        # 如果有关联资产，也删除资产和相关折旧记录
+        if asset_id:
+            cursor.execute("DELETE FROM depreciation_records WHERE asset_id = ?", (asset_id,))
+            cursor.execute("DELETE FROM assets WHERE id = ?", (asset_id,))
+
+        return True
+
+
+def delete_asset(asset_id: int) -> bool:
+    """删除资产及其相关记录"""
+    with get_db() as conn:
+        cursor = conn.cursor()
+
+        # 删除相关折旧记录
+        cursor.execute("DELETE FROM depreciation_records WHERE asset_id = ?", (asset_id,))
+
+        # 删除相关交易记录
+        cursor.execute("DELETE FROM transactions WHERE asset_id = ?", (asset_id,))
+
+        # 删除资产
+        cursor.execute("DELETE FROM assets WHERE id = ?", (asset_id,))
+
+        return True
+
+
+def clear_all_data():
+    """清空所有数据（用于清除示例数据）"""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM depreciation_records")
+        cursor.execute("DELETE FROM transactions")
+        cursor.execute("DELETE FROM assets")
+        return True
+
+
+def update_transaction(transaction_id: int, description: str = None, amount: float = None, category: str = None) -> bool:
+    """更新交易记录"""
+    with get_db() as conn:
+        cursor = conn.cursor()
+
+        updates = []
+        params = []
+
+        if description is not None:
+            updates.append("description = ?")
+            params.append(description)
+        if amount is not None:
+            updates.append("amount = ?")
+            params.append(amount)
+        if category is not None:
+            updates.append("category = ?")
+            params.append(category)
+
+        if not updates:
+            return False
+
+        params.append(transaction_id)
+        query = f"UPDATE transactions SET {', '.join(updates)} WHERE id = ?"
+        cursor.execute(query, params)
+
+        return cursor.rowcount > 0
+
+
 # ==================== 折旧记录操作 ====================
 
 def add_depreciation_record(asset_id: int, period: str, amount: float, accumulated: float) -> int:
